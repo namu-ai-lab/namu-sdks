@@ -11,7 +11,7 @@ test("voices and models", { skip: !live && "set NAMU_LIVE=1" }, async () => {
   for (const v of ["nadia", "mouhamad", "fr"]) assert.ok(voices.has(v));
   const models = Object.fromEntries((await c.models()).map((m) => [m.id, m]));
   assert.deepEqual(Object.keys(models).sort(), ["speech-recognition", "speech-synthesis", "translation", "voice-agent"]);
-  assert.deepEqual([...models["speech-recognition"].languages].sort(), ["dje", "fr", "ha"]);
+  for (const l of ["ha", "dje", "fr"]) assert.ok(models["speech-recognition"].languages.includes(l), l);   // more languages may open
 });
 
 test("an unknown key is refused with a request id", { skip: !live && "set NAMU_LIVE=1" }, async () => {
