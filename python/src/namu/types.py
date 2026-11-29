@@ -12,7 +12,7 @@ else:  # pragma: no cover
 __all__ = ["Language", "Voice", "SpeechFormat", "Transcription", "Translation", "ConverseTurn", "Usage", "Model",
            "VoiceInfo"]
 
-Language = Literal["ha", "dje", "fr"]
+Language = Literal["ha", "dje", "fr", "ff", "kr", "tmh"]
 """`ha` Hausa, `dje` Zarma, `fr` French."""
 
 Voice = Literal["nadia", "warm", "mouhamad", "fr"]

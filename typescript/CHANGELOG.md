@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (29 November 2026)
+
+`Language` lists every language the API serves: `ha`, `dje`, `fr`, `ff` (Fulfulde), `kr` (Kanuri) and `tmh`
+(Tamasheq), so `speech`, `transcribe` and `converse` accept the new ones without a type error.
+
 ## 0.1.2 (29 November 2026)
 
 `converse` takes `language`: the language the person speaks and the agent answers in (Hausa when not given; also
