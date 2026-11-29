@@ -35,6 +35,7 @@ spoken = client.translate(audio="question.ogg", source="ha", target="fr", includ
 
 # Voice agent (research preview; the key needs the converse scope)
 turn = client.converse("hello.ogg", session_id="demo-42")
+turn = client.converse("sannu.ogg", persona="mouhamad", language="ff")   # Fulfulde; also ha, dje, kr, tmh
 
 # Account and catalogue
 client.usage()    # {'month_audio_seconds_used': 312.4, 'month_audio_seconds_limit': 1800.0}

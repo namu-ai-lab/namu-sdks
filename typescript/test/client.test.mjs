@@ -78,6 +78,15 @@ test("converse sends the session id", async () => {
   assert.equal(f.calls[0].init.body.get("persona"), "nadia");
 });
 
+test("converse sends the language only when given", async () => {
+  const f = fake(json(200, { model: "voice-agent", language: "kr", reply: "", audio: "UklGRg==" }), json(200, { model: "voice-agent", language: "ha", reply: "", audio: "UklGRg==" }));
+  const turn = await client(f).converse(new Uint8Array([1]), { persona: "mouhamad", language: "kr" });
+  assert.equal(turn.language, "kr");
+  assert.equal(f.calls[0].init.body.get("language"), "kr");
+  await client(f).converse(new Uint8Array([1]));
+  assert.equal(f.calls[1].init.body.get("language"), null);
+});
+
 test("voices and models need no key; usage does", async () => {
   const f = fake(json(200, { data: [{ id: "nadia" }] }), json(200, { data: [{ id: "speech-synthesis", status: "beta" }] }));
   const keyless = new Namu({ apiKey: "", fetch: f.fn });

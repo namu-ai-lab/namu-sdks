@@ -98,10 +98,15 @@ class Namu:
         return cast(Translation, response.json())
 
     # ---- voice agent (research preview) ---------------------------------------------------------------------------
-    def converse(self, audio: AudioInput, *, session_id: Optional[str] = None, persona: str = "nadia") -> ConverseTurn:
-        """One turn with the voice agent, in Hausa. The key needs the `converse` scope. The answer's `audio` is the
-        reply spoken, base64 WAV. Each turn stands alone: the API keeps no conversation."""
+    def converse(self, audio: AudioInput, *, session_id: Optional[str] = None, persona: str = "nadia",
+                 language: Optional[str] = None) -> ConverseTurn:
+        """One turn with the voice agent. The key needs the `converse` scope. `language` is the language the person
+        speaks and the agent answers in: Hausa (`ha`) when not given, or `dje`, `ff`, `kr`, `tmh` (`models()` lists
+        them); the persona `mouhamad` speaks them all, `nadia` Hausa only. The answer's `audio` is the reply spoken,
+        base64 WAV. Each turn stands alone: the API keeps no conversation."""
         fields: Dict[str, Any] = {"persona": persona}
+        if language:
+            fields["language"] = language
         if session_id:
             fields["session_id"] = session_id
         return cast(ConverseTurn, self._request("POST", "/v1/converse", files=_file(audio), data=fields).json())

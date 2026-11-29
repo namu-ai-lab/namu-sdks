@@ -188,3 +188,17 @@ def test_network_errors(client):
 def test_context_manager_closes_its_session():
     with Namu(api_key=KEY) as c:
         assert repr(c) == "Namu(base_url='https://api.namuai-lab.com')"
+
+
+@responses.activate
+def test_converse_sends_the_language_only_when_given(client):
+    wav = base64.b64encode(b"RIFF").decode()
+    body = {"model": "voice-agent", "persona": "mouhamad", "language": "ff", "session_id": None, "heard": "",
+            "reply": "", "audio": wav, "sample_rate": 24000, "audio_seconds": 1.0}
+    responses.post(f"{BASE}/v1/converse", json=body)
+    responses.post(f"{BASE}/v1/converse", json=body)
+    turn = client.converse(b"RIFF", persona="mouhamad", language="ff")
+    assert turn["language"] == "ff"
+    assert b'name="language"' in responses.calls[0].request.body and b"ff" in responses.calls[0].request.body
+    client.converse(b"RIFF")
+    assert b'name="language"' not in responses.calls[1].request.body

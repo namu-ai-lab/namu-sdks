@@ -70,9 +70,11 @@ export class Namu {
     return (await this.#request("POST", "/v1/translate", { form: { file: input.audio, target, source: opts.source, include_audio: opts.includeAudio ? "true" : undefined } })).json();
   }
 
-  /** One turn with the voice agent, in Hausa (research preview; the key needs the converse scope). */
-  async converse(audio: AudioInput, opts: { sessionId?: string; persona?: string } = {}): Promise<ConverseTurn> {
-    return (await this.#request("POST", "/v1/converse", { form: { file: audio, persona: opts.persona ?? "nadia", session_id: opts.sessionId } })).json();
+  /** One turn with the voice agent (research preview; the key needs the converse scope). `language` is the language the
+      person speaks and the agent answers in: Hausa ("ha") when not given, or "dje", "ff", "kr", "tmh" (models() lists
+      them); the persona "mouhamad" speaks them all, "nadia" Hausa only. */
+  async converse(audio: AudioInput, opts: { sessionId?: string; persona?: string; language?: string } = {}): Promise<ConverseTurn> {
+    return (await this.#request("POST", "/v1/converse", { form: { file: audio, persona: opts.persona ?? "nadia", language: opts.language, session_id: opts.sessionId } })).json();
   }
 
   /** Audio seconds used this calendar month (UTC) and the allowance. Free: counts nothing. */

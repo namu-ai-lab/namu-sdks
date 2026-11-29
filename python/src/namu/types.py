@@ -49,6 +49,8 @@ class Translation(TypedDict):
 class ConverseTurn(TypedDict):
     model: str
     persona: str
+    language: str
+    """The language of the turn: what the person spoke and the agent answered in."""
     session_id: Optional[str]
     heard: str
     """What the person said, as text."""
