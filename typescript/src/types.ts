@@ -1,5 +1,5 @@
 /** `ha` Hausa, `dje` Zarma, `fr` French. */
-export type Language = "ha" | "dje" | "fr";
+export type Language = "ha" | "dje" | "fr" | "ff" | "kr" | "tmh";
 /** `nadia` (Hausa; `warm` is the same voice), `mouhamad` (Zarma and Hausa), `fr` (French). */
 export type Voice = "nadia" | "warm" | "mouhamad" | "fr";
 export type SpeechFormat = "wav" | "mp3" | "opus";
