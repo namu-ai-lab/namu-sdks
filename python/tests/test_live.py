@@ -13,7 +13,7 @@ def test_voices_and_models():
     assert {"nadia", "mouhamad", "fr"} <= {v["id"] for v in c.voices()}
     models = {m["id"]: m for m in c.models()}
     assert set(models) == {"speech-recognition", "speech-synthesis", "translation", "voice-agent"}
-    assert set(models["speech-recognition"]["languages"]) == {"ha", "dje", "fr"}
+    assert {"ha", "dje", "fr"} <= set(models["speech-recognition"]["languages"])   # more languages may open
 
 
 def test_unknown_key_is_refused_with_a_request_id():

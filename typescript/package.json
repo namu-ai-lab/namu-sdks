@@ -5,6 +5,7 @@
   "license": "Apache-2.0",
   "author": "Namu AI Lab <contact@namuai.org>",
   "homepage": "https://www.namuai-lab.com/api",
+  "repository": { "type": "git", "url": "git+https://github.com/namu-ai-lab/namu-sdks.git", "directory": "typescript" },
   "keywords": ["namu", "speech", "text-to-speech", "speech-to-text", "translation", "hausa", "zarma", "french", "sahel"],
   "type": "module",
   "exports": {
