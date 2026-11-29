@@ -34,6 +34,8 @@ export interface Translation {
 export interface ConverseTurn {
   model: string;
   persona: string;
+  /** The language of the turn: what the person spoke and the agent answered in. */
+  language: string;
   session_id: string | null;
   /** What the person said, as text. */
   heard: string;

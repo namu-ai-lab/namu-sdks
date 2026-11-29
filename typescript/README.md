@@ -38,6 +38,7 @@ const spoken = await namu.translate({ audio: await readFile("question.ogg") }, {
 
 // Voice agent (research preview; the key needs the converse scope)
 const turn = await namu.converse(await readFile("hello.ogg"), { sessionId: "demo-42" });
+const fulfulde = await namu.converse(await readFile("sannu.ogg"), { persona: "mouhamad", language: "ff" });   // also ha, dje, kr, tmh
 
 // Account and catalogue
 await namu.usage();   // { month_audio_seconds_used, month_audio_seconds_limit }

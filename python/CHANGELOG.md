@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+`converse` takes `language`: the language the person speaks and the agent answers in (Hausa when not given; also
+Zarma, Fulfulde, Kanuri and Tamasheq). `ConverseTurn` gains `language`.
+
 ## 0.1.1 (27 November 2026)
 
 The README's Data section now says only what Namu keeps: usage records, not your audio or text. No code changes.
