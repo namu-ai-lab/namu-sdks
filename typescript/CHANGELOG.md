@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (29 November 2026)
 
 `converse` takes `language`: the language the person speaks and the agent answers in (Hausa when not given; also
 Zarma, Fulfulde, Kanuri and Tamasheq). `ConverseTurn` gains `language`.
