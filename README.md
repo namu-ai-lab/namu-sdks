@@ -1,50 +1,64 @@
-# Namu SDKs
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/namu-github-fr-kola.png">
+  <img alt="Namu. L’IA qui parle nos langues." src=".github/assets/namu-github-fr.png">
+</picture>
 
-Official client libraries for the Namu API (speech recognition, speech synthesis, translation and a voice agent for
-Hausa, Zarma and French), modelled on the OpenAI and ElevenLabs SDKs.
+# SDK Namu
 
-| Folder | Package | Install | Import |
+Français · [English](README.en.md)
+
+Les bibliothèques officielles de l’API Namu, pour Python et JavaScript : reconnaissance vocale, synthèse vocale, traduction et agent vocal, en hausa, zarma, peul, kanouri, tamasheq et français.
+
+| | Paquet | Installer | Importer |
 | --- | --- | --- | --- |
-| [`python/`](python) | `namu-ai` on PyPI | `pip install namu-ai` | `from namu import Namu` |
-| [`typescript/`](typescript) | `namu-ai` on npm | `npm install namu-ai` | `import { Namu } from "namu-ai"` |
+| Python 3.9+ | [`namu-ai` sur PyPI](https://pypi.org/project/namu-ai/) | `pip install namu-ai` | `from namu import Namu` |
+| JavaScript et TypeScript, Node 18+ | [`namu-ai` sur npm](https://www.npmjs.com/package/namu-ai) | `npm install namu-ai` | `import { Namu } from "namu-ai"` |
 
-Both have the same methods as the one-file clients in the developer docs (`speech`, `transcribe`, `translate`,
-`converse`, `usage`, `voices`, `models`), so code written against those clients only needs the install line changed.
-On top: one error class per status, typed responses, retries with jitter, `NAMU_BASE_URL`, and a test suite.
+## Premier appel
 
-**Status:** published on 8 November 2026: [`namu-ai` on PyPI](https://pypi.org/project/namu-ai/) (by `release.yml`, trusted publishing) and [`namu-ai` on npm](https://www.npmjs.com/package/namu-ai) (0.1.0 published by hand, as npm requires for a package's first version).
+Créez une clé sur [namuai-lab.com](https://www.namuai-lab.com/fr/account/keys), puis gardez-la sur votre serveur, dans la variable `NAMU_API_KEY`.
 
-## Checked
+```python
+from namu import Namu
 
-| | Python | TypeScript |
-| --- | --- | --- |
-| Mocked tests | 27 pass on Python 3.11 and 3.9 | 20 pass on Node 25 |
-| Live tests (free endpoints, unknown-key error) | 2 pass | 2 pass |
-| Package | wheel 35 KB, sdist; `twine check` passes | tarball 11 KB, 14 files, no dependencies |
-| Clean install from the built file | imports, lists voices live, typed (`py.typed`) | imports, lists voices live; a TypeScript project type-checks under `nodenext` and `bundler` |
+client = Namu()  # lit NAMU_API_KEY
 
-## Publish
-
-Decided on 8 November 2026: the name `namu-ai` on both registries, Apache 2.0, the public repository
-`namu-ai-lab/namu-sdks`. Publishing needs the owner's PyPI and npm accounts:
-
-**PyPI (once):** on pypi.org, Account settings → Publishing → *Add a new pending publisher* → GitHub: project name
-`namu-ai`, owner `namu-ai-lab`, repository `namu-sdks`, workflow `release.yml`, environment `pypi`. Then pushing the tag
-`python-v0.1.0` publishes the package from GitHub Actions, with no token stored anywhere.
-
-**npm (the first version by hand):** npm can only trust a workflow for a package that already exists, so the first
-version is published from a terminal: `cd typescript && npm login && npm publish --access public`. npm refuses to
-publish from an account without two-factor authentication: turn it on first (npmjs.com → Account → Two-Factor Authentication). Afterwards, on
-npmjs.com, the package's Settings → Trusted publishing → GitHub Actions: `namu-ai-lab` / `namu-sdks` / `release.yml` /
-environment `npm`; later versions then publish on the tag `js-vX.Y.Z`.
-
-**Each later release:** bump the version (`python/src/namu/_version.py`, `typescript/package.json` and
-`typescript/src/version.ts`), add a CHANGELOG entry, then `git tag python-vX.Y.Z` or `git tag js-vX.Y.Z` and
-`git push --tags`. The workflow tests, checks the tag matches the version, and publishes.
-
-## Develop
-
-```bash
-cd python && pip install -e ".[dev]" && pytest
-cd typescript && npm install && npm test
+audio = client.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", voice="nadia")
+open("bienvenue.wav", "wb").write(audio)
 ```
+
+```javascript
+import { writeFile } from "node:fs/promises";
+import { Namu } from "namu-ai";
+
+const namu = new Namu(); // lit NAMU_API_KEY
+
+const audio = await namu.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", { voice: "nadia" });
+await writeFile("bienvenue.wav", Buffer.from(audio));
+```
+
+## Ce que font les bibliothèques
+
+| Méthode | Rôle |
+| --- | --- |
+| `speech` | Transforme un texte en parole |
+| `transcribe` | Transforme une parole en texte |
+| `translate` | Traduit un texte ou une parole, avec le français |
+| `converse` | Un tour de conversation avec l’agent vocal |
+| `voices`, `models`, `usage` | Les voix, les modèles et votre consommation du mois |
+
+Les deux bibliothèques ont les mêmes méthodes, des réponses typées, une erreur par code d’état, et réessaient seules après une coupure réseau.
+
+## Documentation
+
+- [Python](https://developers.namuai-lab.com/fr/sdks/python) et [JavaScript](https://developers.namuai-lab.com/fr/sdks/javascript)
+- [Toute la documentation de l’API](https://developers.namuai-lab.com/fr)
+- Ce qui change à chaque version : [Python](python/CHANGELOG.md), [JavaScript](typescript/CHANGELOG.md)
+
+## Contribuer
+
+Un bug, une erreur dans un exemple ? Ouvrez une [issue](https://github.com/namu-ai-lab/namu-sdks/issues). Pour proposer un changement, lisez [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[Apache 2.0](LICENSE)
