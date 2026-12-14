@@ -13,7 +13,7 @@ import { Namu } from "namu-ai";
 
 const namu = new Namu(); // reads NAMU_API_KEY
 
-const audio = await namu.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", { voice: "nadia", format: "mp3" });
+const audio = await namu.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", { language: "ha", voice: "female-1", format: "mp3" });
 await writeFile("welcome.mp3", Buffer.from(audio));
 
 const { text } = await namu.transcribe(await readFile("welcome.mp3"), { language: "ha" });
@@ -26,8 +26,9 @@ minutes of audio a month, free.
 ## Usage
 
 ```typescript
-// Text to speech: nadia (Hausa), mouhamad (Zarma and Hausa), fr (French); wav, mp3 or opus
-const opus = await namu.speech("Fofo! Mate ni go?", { voice: "mouhamad", language: "dje", format: "opus" });
+// Text to speech: a voice is a language and a number (see Voices below); wav, mp3 or opus
+const opus = await namu.speech("Fofo! Mate ni go?", { language: "dje", voice: "male-2", format: "opus" });
+const wav = await namu.speech("Sannu!");   // no voice: the language's default; no language: Hausa
 
 // Speech to text: a Blob, ArrayBuffer, Uint8Array or Buffer; ha, dje or fr (not detected: say which)
 const result = await namu.transcribe(await readFile("voice-note.ogg"), { language: "ha" });
@@ -37,8 +38,8 @@ const fr = await namu.translate({ text: "Ina kwana? Yau za a yi zafi sosai." }, 
 const spoken = await namu.translate({ audio: await readFile("question.ogg") }, { source: "ha", includeAudio: true });
 
 // Voice agent (research preview; the key needs the converse scope)
-const turn = await namu.converse(await readFile("hello.ogg"), { sessionId: "demo-42" });
-const fulfulde = await namu.converse(await readFile("sannu.ogg"), { persona: "mouhamad", language: "ff" });   // also ha, dje, kr, tmh
+const turn = await namu.converse(await readFile("hello.ogg"), { sessionId: "demo-42" });   // Hausa; its female-1 answers
+const fulfulde = await namu.converse(await readFile("sannu.ogg"), { language: "ff", voice: "male-1" });   // also ha, dje, kr, tmh
 
 // Account and catalogue
 await namu.usage();   // { month_audio_seconds_used, month_audio_seconds_limit }
@@ -47,6 +48,20 @@ await namu.models();
 ```
 
 Every response is typed: `Transcription`, `Translation`, `ConverseTurn`, `Usage`, `VoiceInfo`, `Model`.
+
+## Voices
+
+A voice is a language plus a number: `female-1`, `female-2`, `male-1` and so on. A number means something only with its
+language: `female-1` in Hausa and `female-1` in Zarma are two different voices. Without `voice`, the language's default
+voice speaks.
+
+```typescript
+for (const v of await namu.voices({ language: "dje" })) {   // one language; namu.voices() lists every language
+  console.log(v.id, v.gender, v.default);
+}
+```
+
+`converse` takes `voice` too. Its older option `persona` still works but is deprecated.
 
 ## Errors
 

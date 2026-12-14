@@ -1,6 +1,8 @@
 """The client against a mocked API (responses). Nothing here touches the network."""
 import base64
 import json
+from email.parser import BytesParser
+from email.policy import HTTP
 
 import pytest
 import requests
@@ -31,22 +33,46 @@ def err(status, type, message="m", request_id="rid"):
     return responses.Response("POST", "", status=status, json={"error": {"type": type, "message": message, "request_id": request_id}})
 
 
+def form(request):
+    """The fields of a multipart request, by name."""
+    head = f"Content-Type: {request.headers['Content-Type']}\r\n\r\n".encode()
+    message = BytesParser(policy=HTTP).parsebytes(head + request.body)
+    return {part.get_param("name", header="content-disposition"): part.get_payload(decode=True)
+            for part in message.iter_parts()}
+
+
+def turn(**fields):
+    wav = base64.b64encode(b"RIFF").decode()
+    return {"model": "voice-agent", "voice": "female-1", "persona": "female-1", "language": "ha", "session_id": None,
+            "heard": "sannu", "reply": "Lafiya lau", "audio": wav, "sample_rate": 24000, "audio_seconds": 3.0, **fields}
+
+
 @responses.activate
 def test_speech_sends_json_and_returns_bytes(client):
     responses.post(f"{BASE}/v1/speech", body=b"OggS...", headers={"X-Audio-Seconds": "2.4"}, content_type="audio/ogg")
-    audio = client.speech("Fofo! Mate ni go?", voice="mouhamad", language="dje", format="opus")
+    audio = client.speech("Fofo! Mate ni go?", voice="male-2", language="dje", format="opus")
     assert audio == b"OggS..."
     call = responses.calls[0].request
-    assert json.loads(call.body) == {"text": "Fofo! Mate ni go?", "voice": "mouhamad", "format": "opus", "language": "dje"}
+    assert json.loads(call.body) == {"text": "Fofo! Mate ni go?", "voice": "male-2", "format": "opus", "language": "dje"}
     assert call.headers["Authorization"] == f"Bearer {KEY}"
     assert call.headers["User-Agent"] == f"namu-python/{namu.__version__}"
 
 
 @responses.activate
-def test_speech_defaults(client):
+def test_speech_sends_no_voice_by_default(client):
+    # The API then speaks with the language's default voice (Hausa when no language is given).
     responses.post(f"{BASE}/v1/speech", body=b"RIFF")
     client.speech("Sannu")
-    assert json.loads(responses.calls[0].request.body) == {"text": "Sannu", "voice": "nadia", "format": "wav"}
+    client.speech("Fofo!", language="dje")
+    assert json.loads(responses.calls[0].request.body) == {"text": "Sannu", "format": "wav"}
+    assert json.loads(responses.calls[1].request.body) == {"text": "Fofo!", "format": "wav", "language": "dje"}
+
+
+@responses.activate
+def test_speech_sends_any_voice_string_unchanged(client):
+    responses.post(f"{BASE}/v1/speech", body=b"RIFF")
+    client.speech("Sannu", voice="my-voice")
+    assert json.loads(responses.calls[0].request.body)["voice"] == "my-voice"
 
 
 @responses.activate
@@ -83,23 +109,47 @@ def test_translate_needs_text_or_audio(client):
 
 
 @responses.activate
-def test_converse(client):
-    wav = base64.b64encode(b"RIFF").decode()
-    responses.post(f"{BASE}/v1/converse", json={"model": "voice-agent", "persona": "nadia", "session_id": "s1", "heard": "sannu",
-                                                "reply": "Lafiya lau", "audio": wav, "sample_rate": 24000, "audio_seconds": 3.0})
-    turn = client.converse(b"RIFF", session_id="s1")
-    assert turn["reply"] == "Lafiya lau" and base64.b64decode(turn["audio"]) == b"RIFF"
-    assert b'name="session_id"' in responses.calls[0].request.body
+def test_converse_sends_no_voice_by_default(client):
+    # The API then answers with the language's female-1.
+    responses.post(f"{BASE}/v1/converse", json=turn(session_id="s1"))
+    out = client.converse(b"RIFF", session_id="s1")
+    assert out["reply"] == "Lafiya lau" and base64.b64decode(out["audio"]) == b"RIFF" and out["voice"] == "female-1"
+    assert form(responses.calls[0].request) == {"file": b"RIFF", "session_id": b"s1"}
+
+
+@responses.activate
+@pytest.mark.parametrize("kwargs, sent", [
+    ({"voice": "male-1", "language": "dje"}, {"voice": b"male-1", "language": b"dje"}),
+    ({"persona": "female-2"}, {"persona": b"female-2"}),                     # deprecated, still sent alone
+    ({"voice": "male-3", "persona": "female-2"}, {"voice": b"male-3"}),      # voice wins: persona is not sent
+    ({"voice": "my-voice"}, {"voice": b"my-voice"}),                         # any string, unchanged
+])
+def test_converse_sends_voice_or_the_deprecated_persona(client, kwargs, sent):
+    responses.post(f"{BASE}/v1/converse", json=turn())
+    client.converse(b"RIFF", **kwargs)
+    assert form(responses.calls[0].request) == {"file": b"RIFF", **sent}
 
 
 @responses.activate
 def test_catalogue_needs_no_key():
-    responses.get(f"{BASE}/v1/voices", json={"data": [{"id": "nadia", "languages": ["ha"], "language": "ha", "description": "d"}]})
+    responses.get(f"{BASE}/v1/voices", json={"data": [
+        {"id": "female-1", "language": "ha", "languages": ["ha"], "gender": "female", "default": True,
+         "description": "Female voice 1 in Hausa", "emotions": ["neutral"]}]})
     responses.get(f"{BASE}/v1/models", json={"data": [{"id": "speech-synthesis", "task": "speech", "endpoint": "/v1/speech", "scope": "speech", "languages": ["ha"], "status": "beta"}]})
     keyless = Namu(api_key="")
-    assert [v["id"] for v in keyless.voices()] == ["nadia"]
+    voices = keyless.voices()
+    assert [(v["language"], v["id"], v["default"]) for v in voices] == [("ha", "female-1", True)]
     assert keyless.models()[0]["status"] == "beta"
     assert "Authorization" not in responses.calls[0].request.headers
+    assert responses.calls[0].request.url == f"{BASE}/v1/voices"
+
+
+@responses.activate
+def test_voices_of_one_language():
+    responses.get(f"{BASE}/v1/voices", json={"data": []})
+    Namu(api_key="").voices("dje")
+    Namu(api_key="").voices(language="kr")
+    assert [c.request.url for c in responses.calls] == [f"{BASE}/v1/voices?language=dje", f"{BASE}/v1/voices?language=kr"]
 
 
 @responses.activate
@@ -192,13 +242,10 @@ def test_context_manager_closes_its_session():
 
 @responses.activate
 def test_converse_sends_the_language_only_when_given(client):
-    wav = base64.b64encode(b"RIFF").decode()
-    body = {"model": "voice-agent", "persona": "mouhamad", "language": "ff", "session_id": None, "heard": "",
-            "reply": "", "audio": wav, "sample_rate": 24000, "audio_seconds": 1.0}
-    responses.post(f"{BASE}/v1/converse", json=body)
-    responses.post(f"{BASE}/v1/converse", json=body)
-    turn = client.converse(b"RIFF", persona="mouhamad", language="ff")
-    assert turn["language"] == "ff"
-    assert b'name="language"' in responses.calls[0].request.body and b"ff" in responses.calls[0].request.body
+    responses.post(f"{BASE}/v1/converse", json=turn(voice="male-1", persona="male-1", language="ff"))
+    responses.post(f"{BASE}/v1/converse", json=turn())
+    out = client.converse(b"RIFF", voice="male-1", language="ff")
+    assert out["language"] == "ff" and out["voice"] == "male-1"
+    assert form(responses.calls[0].request)["language"] == b"ff"
     client.converse(b"RIFF")
-    assert b'name="language"' not in responses.calls[1].request.body
+    assert "language" not in form(responses.calls[1].request)

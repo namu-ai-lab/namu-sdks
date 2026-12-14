@@ -30,7 +30,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  *
  *   import { Namu } from "namu-ai";
  *   const namu = new Namu();                       // reads NAMU_API_KEY
- *   const audio = await namu.speech("Sannu da zuwa!", { voice: "nadia", format: "mp3" });
+ *   const audio = await namu.speech("Sannu da zuwa!", { language: "ha", voice: "female-1", format: "mp3" });
  */
 export class Namu {
   readonly baseUrl: string;
@@ -49,9 +49,16 @@ export class Namu {
     this.#fetch = f.bind(globalThis);
   }
 
-  /** Speak `text` (up to 2,000 characters). Returns the audio: WAV (24 kHz mono, default), MP3 or Ogg Opus. */
+  /**
+   * Speak `text` (up to 2,000 characters). Returns the audio: WAV (24 kHz mono, default), MP3 or Ogg Opus.
+   *
+   * A voice is a language plus a number: `{ language: "dje", voice: "male-2" }` is the second male voice in Zarma, and
+   * `female-1` in Hausa is not the same voice as `female-1` in Zarma. `voices()` lists them. `language` defaults to
+   * Hausa ("ha"). Without `voice`, the language's default voice speaks.
+   */
   async speech(text: string, opts: { voice?: Voice; language?: Language; format?: SpeechFormat } = {}): Promise<ArrayBuffer> {
-    const json: Record<string, unknown> = { text, voice: opts.voice ?? "nadia", format: opts.format ?? "wav" };
+    const json: Record<string, unknown> = { text, format: opts.format ?? "wav" };
+    if (opts.voice) json.voice = opts.voice;
     if (opts.language) json.language = opts.language;
     return (await this.#request("POST", "/v1/speech", { json })).arrayBuffer();
   }
@@ -70,11 +77,24 @@ export class Namu {
     return (await this.#request("POST", "/v1/translate", { form: { file: input.audio, target, source: opts.source, include_audio: opts.includeAudio ? "true" : undefined } })).json();
   }
 
-  /** One turn with the voice agent (research preview; the key needs the converse scope). `language` is the language the
-      person speaks and the agent answers in: Hausa ("ha") when not given, or "dje", "ff", "kr", "tmh" (models() lists
-      them); the persona "mouhamad" speaks them all, "nadia" Hausa only. */
-  async converse(audio: AudioInput, opts: { sessionId?: string; persona?: string; language?: string } = {}): Promise<ConverseTurn> {
-    return (await this.#request("POST", "/v1/converse", { form: { file: audio, persona: opts.persona ?? "nadia", language: opts.language, session_id: opts.sessionId } })).json();
+  /**
+   * One turn with the voice agent (research preview; the key needs the converse scope).
+   *
+   * `language` is the language the person speaks and the agent answers in: Hausa ("ha") when not given, or "dje",
+   * "ff", "kr", "tmh" (`models()` lists them). `voice` is the number of the voice that answers, in that language, such
+   * as "male-1": `voices({ language })` lists them. Without `voice`, the language's "female-1" answers. The answer's
+   * `audio` is the reply spoken, base64 WAV. Each turn stands alone: the API keeps no conversation.
+   */
+  async converse(audio: AudioInput, opts: {
+    sessionId?: string;
+    voice?: Voice;
+    language?: string;
+    /** @deprecated Use `voice`. Sent only when `voice` is not given. */
+    persona?: string;
+  } = {}): Promise<ConverseTurn> {
+    const voice = opts.voice || undefined;
+    const persona = voice ? undefined : opts.persona || undefined;
+    return (await this.#request("POST", "/v1/converse", { form: { file: audio, voice, persona, language: opts.language, session_id: opts.sessionId } })).json();
   }
 
   /** Audio seconds used this calendar month (UTC) and the allowance. Free: counts nothing. */
@@ -82,9 +102,16 @@ export class Namu {
     return (await this.#request("GET", "/v1/usage")).json();
   }
 
-  /** The voices `speech` can use. No key needed. */
-  async voices(): Promise<VoiceInfo[]> {
-    return (await (await this.#request("GET", "/v1/voices", {}, false)).json()).data;
+  /**
+   * The voices, one entry per language and number. No key needed.
+   *
+   * A voice is a language plus a number: `female-1` in Hausa and `female-1` in Zarma are two voices. Give `language`
+   * (such as "dje") to list only that language's voices. The entry marked `default` speaks when a request names no
+   * voice.
+   */
+  async voices(opts: { language?: Language } = {}): Promise<VoiceInfo[]> {
+    const query = opts.language ? `?language=${encodeURIComponent(opts.language)}` : "";
+    return (await (await this.#request("GET", `/v1/voices${query}`, {}, false)).json()).data;
   }
 
   /** The models, their endpoints, languages and status. No key needed. */
