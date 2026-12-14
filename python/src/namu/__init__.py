@@ -4,7 +4,7 @@ French. https://www.namuai-lab.com
     from namu import Namu
 
     client = Namu()  # reads NAMU_API_KEY
-    audio = client.speech("Sannu da zuwa!", voice="nadia", format="mp3")
+    audio = client.speech("Sannu da zuwa!", language="ha", voice="female-1", format="mp3")
 """
 from ._client import DEFAULT_BASE_URL, AudioInput, Namu
 from ._errors import (

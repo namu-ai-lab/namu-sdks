@@ -23,7 +23,7 @@ from namu import Namu
 
 client = Namu()  # reads NAMU_API_KEY
 
-audio = client.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", voice="nadia")
+audio = client.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", language="ha", voice="female-1")
 open("welcome.wav", "wb").write(audio)
 ```
 
@@ -33,9 +33,11 @@ import { Namu } from "namu-ai";
 
 const namu = new Namu(); // reads NAMU_API_KEY
 
-const audio = await namu.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", { voice: "nadia" });
+const audio = await namu.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", { language: "ha", voice: "female-1" });
 await writeFile("welcome.wav", Buffer.from(audio));
 ```
+
+A voice is chosen by its language and its number: `female-1` in Hausa and `female-1` in Zarma are two different voices. `voices()` lists them, language by language. Without `voice`, the language's default voice speaks.
 
 ## What the libraries do
 

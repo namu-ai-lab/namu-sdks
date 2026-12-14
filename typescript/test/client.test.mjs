@@ -24,25 +24,36 @@ function fake(...answers) {
   return { fn, calls };
 }
 const client = (f, opts = {}) => new Namu({ apiKey: KEY, fetch: f.fn, maxRetries: 3, ...opts });
+/** The text fields of a multipart body, by name (the file is left out). */
+const fields = (form) => Object.fromEntries([...form.entries()].filter(([k]) => k !== "file"));
+const turn = (extra = {}) => json(200, { model: "voice-agent", voice: "female-1", persona: "female-1", language: "ha", reply: "Lafiya lau", audio: "UklGRg==", ...extra });
 
 // Retries wait 1–4 s; tests run with Retry-After: 0 or maxRetries where it matters.
 
 test("speech sends JSON and returns the audio", async () => {
   const f = fake(new Response(new Uint8Array([79, 103, 103, 83]), { status: 200, headers: { "X-Audio-Seconds": "2.4" } }));
-  const audio = await client(f).speech("Fofo! Mate ni go?", { voice: "mouhamad", language: "dje", format: "opus" });
+  const audio = await client(f).speech("Fofo! Mate ni go?", { voice: "male-2", language: "dje", format: "opus" });
   assert.deepEqual([...new Uint8Array(audio)], [79, 103, 103, 83]);
   const { url, init } = f.calls[0];
   assert.equal(url, "https://api.namuai-lab.com/v1/speech");
-  assert.deepEqual(JSON.parse(init.body), { text: "Fofo! Mate ni go?", voice: "mouhamad", format: "opus", language: "dje" });
+  assert.deepEqual(JSON.parse(init.body), { text: "Fofo! Mate ni go?", voice: "male-2", format: "opus", language: "dje" });
   assert.equal(init.headers.Authorization, `Bearer ${KEY}`);
   assert.equal(init.headers["Content-Type"], "application/json");
   assert.equal(init.headers["User-Agent"], `namu-js/${VERSION}`);
 });
 
-test("speech defaults to nadia and wav", async () => {
-  const f = fake(new Response(new Uint8Array([1])));
+test("speech sends no voice by default, so the API picks the language's default", async () => {
+  const f = fake(new Response(new Uint8Array([1])), new Response(new Uint8Array([1])));
   await client(f).speech("Sannu");
-  assert.deepEqual(JSON.parse(f.calls[0].init.body), { text: "Sannu", voice: "nadia", format: "wav" });
+  await client(f).speech("Fofo!", { language: "dje" });
+  assert.deepEqual(JSON.parse(f.calls[0].init.body), { text: "Sannu", format: "wav" });
+  assert.deepEqual(JSON.parse(f.calls[1].init.body), { text: "Fofo!", format: "wav", language: "dje" });
+});
+
+test("speech sends any voice string unchanged", async () => {
+  const f = fake(new Response(new Uint8Array([1])));
+  await client(f).speech("Sannu", { voice: "my-voice" });
+  assert.equal(JSON.parse(f.calls[0].init.body).voice, "my-voice");
 });
 
 test("transcribe sends multipart from bytes, buffers and blobs", async () => {
@@ -70,30 +81,52 @@ test("translate text and audio", async () => {
   assert.equal(form.get("source"), null);
 });
 
-test("converse sends the session id", async () => {
-  const f = fake(json(200, { model: "voice-agent", reply: "Lafiya lau", audio: "UklGRg==" }));
-  const turn = await client(f).converse(new Uint8Array([1]), { sessionId: "s1" });
-  assert.equal(turn.reply, "Lafiya lau");
-  assert.equal(f.calls[0].init.body.get("session_id"), "s1");
-  assert.equal(f.calls[0].init.body.get("persona"), "nadia");
+test("converse sends the session id and no voice by default", async () => {
+  const f = fake(turn({ session_id: "s1" }));
+  const out = await client(f).converse(new Uint8Array([1]), { sessionId: "s1" });
+  assert.equal(out.reply, "Lafiya lau");
+  assert.equal(out.voice, "female-1");
+  assert.deepEqual(fields(f.calls[0].init.body), { session_id: "s1" });   // the API answers with the language's female-1
 });
 
+for (const [opts, sent] of [
+  [{ voice: "male-1", language: "dje" }, { voice: "male-1", language: "dje" }],
+  [{ persona: "female-2" }, { persona: "female-2" }],                     // deprecated, still sent alone
+  [{ voice: "male-3", persona: "female-2" }, { voice: "male-3" }],        // voice wins: persona is not sent
+  [{ voice: "my-voice" }, { voice: "my-voice" }],                         // any string, unchanged
+]) {
+  test(`converse ${JSON.stringify(opts)} sends ${JSON.stringify(sent)}`, async () => {
+    const f = fake(turn());
+    await client(f).converse(new Uint8Array([1]), opts);
+    assert.deepEqual(fields(f.calls[0].init.body), sent);
+    assert.equal((await f.calls[0].init.body.get("file").arrayBuffer()).byteLength, 1);
+  });
+}
+
 test("converse sends the language only when given", async () => {
-  const f = fake(json(200, { model: "voice-agent", language: "kr", reply: "", audio: "UklGRg==" }), json(200, { model: "voice-agent", language: "ha", reply: "", audio: "UklGRg==" }));
-  const turn = await client(f).converse(new Uint8Array([1]), { persona: "mouhamad", language: "kr" });
-  assert.equal(turn.language, "kr");
+  const f = fake(turn({ voice: "male-1", persona: "male-1", language: "kr" }), turn());
+  const out = await client(f).converse(new Uint8Array([1]), { voice: "male-1", language: "kr" });
+  assert.equal(out.language, "kr");
   assert.equal(f.calls[0].init.body.get("language"), "kr");
   await client(f).converse(new Uint8Array([1]));
   assert.equal(f.calls[1].init.body.get("language"), null);
 });
 
 test("voices and models need no key; usage does", async () => {
-  const f = fake(json(200, { data: [{ id: "nadia" }] }), json(200, { data: [{ id: "speech-synthesis", status: "beta" }] }));
+  const voice = { id: "female-1", language: "ha", languages: ["ha"], gender: "female", default: true, description: "Female voice 1 in Hausa", emotions: ["neutral"] };
+  const f = fake(json(200, { data: [voice] }), json(200, { data: [{ id: "speech-synthesis", status: "beta" }] }));
   const keyless = new Namu({ apiKey: "", fetch: f.fn });
-  assert.deepEqual((await keyless.voices()).map((v) => v.id), ["nadia"]);
+  assert.deepEqual((await keyless.voices()).map((v) => [v.language, v.id, v.default]), [["ha", "female-1", true]]);
+  assert.equal(f.calls[0].url, "https://api.namuai-lab.com/v1/voices");
   assert.equal((await keyless.models())[0].status, "beta");
   assert.equal(f.calls[0].init.headers.Authorization, undefined);
   await assert.rejects(keyless.usage(), (e) => e instanceof AuthenticationError && e.type === "missing_api_key" && f.calls.length === 2);
+});
+
+test("voices of one language", async () => {
+  const f = fake(json(200, { data: [] }));
+  await new Namu({ apiKey: "", fetch: f.fn }).voices({ language: "dje" });
+  assert.equal(f.calls[0].url, "https://api.namuai-lab.com/v1/voices?language=dje");
 });
 
 test("environment variables", () => {
