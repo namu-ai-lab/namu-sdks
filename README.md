@@ -16,7 +16,7 @@ Les bibliothèques officielles de l’API Namu, pour Python et JavaScript : reco
 
 ## Premier appel
 
-Créez une clé sur [platform.namuai-lab.com](https://platform.namuai-lab.com/fr/account/keys), puis gardez-la sur votre serveur, dans la variable `NAMU_API_KEY`.
+Créez une clé sur [platform.namu.ne](https://platform.namu.ne/fr/account/keys), puis gardez-la sur votre serveur, dans la variable `NAMU_API_KEY`.
 
 ```python
 from namu import Namu
