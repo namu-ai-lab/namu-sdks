@@ -11,7 +11,7 @@ from namu import Namu
 
 client = Namu()  # reads NAMU_API_KEY
 
-audio = client.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", voice="nadia", format="mp3")
+audio = client.speech("Sannu da zuwa! Muna farin cikin jin muryarku.", language="ha", voice="female-1", format="mp3")
 open("welcome.mp3", "wb").write(audio)
 
 print(client.transcribe("welcome.mp3", language="ha")["text"])
@@ -23,8 +23,9 @@ a mobile app or a web page. During the beta every account gets 30 minutes of aud
 ## Usage
 
 ```python
-# Text to speech: Hausa (nadia), Zarma and Hausa (mouhamad), French (fr); wav, mp3 or opus
-audio = client.speech("Fofo! Mate ni go?", voice="mouhamad", language="dje", format="opus")
+# Text to speech: a voice is a language and a number (see Voices below); wav, mp3 or opus
+audio = client.speech("Fofo! Mate ni go?", language="dje", voice="male-2", format="opus")
+audio = client.speech("Sannu!")   # no voice: the language's default; no language: Hausa
 
 # Speech to text: a path, bytes or an open file; ha, dje or fr (not detected: say which)
 result = client.transcribe("voice-note.ogg", language="ha")
@@ -34,8 +35,8 @@ fr = client.translate("Ina kwana? Yau za a yi zafi sosai.", source="ha", target=
 spoken = client.translate(audio="question.ogg", source="ha", target="fr", include_audio=True)
 
 # Voice agent (research preview; the key needs the converse scope)
-turn = client.converse("hello.ogg", session_id="demo-42")
-turn = client.converse("sannu.ogg", persona="mouhamad", language="ff")   # Fulfulde; also ha, dje, kr, tmh
+turn = client.converse("hello.ogg", session_id="demo-42")                # Hausa; its female-1 answers
+turn = client.converse("sannu.ogg", language="ff", voice="male-1")       # Fulfulde; also ha, dje, kr, tmh
 
 # Account and catalogue
 client.usage()    # {'month_audio_seconds_used': 312.4, 'month_audio_seconds_limit': 1800.0}
@@ -44,6 +45,19 @@ client.models()
 ```
 
 Responses are plain dictionaries, typed with `TypedDict` (`namu.types`) for your editor.
+
+## Voices
+
+A voice is a language plus a number: `female-1`, `female-2`, `male-1` and so on. A number means something only with its
+language: `female-1` in Hausa and `female-1` in Zarma are two different voices. Without `voice`, the language's default
+voice speaks.
+
+```python
+for v in client.voices("dje"):   # one language; client.voices() lists every language
+    print(v["id"], v["gender"], v["default"])
+```
+
+`converse` takes `voice` too. Its older argument `persona` still works but is deprecated.
 
 ## Errors
 

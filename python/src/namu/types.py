@@ -13,10 +13,12 @@ __all__ = ["Language", "Voice", "SpeechFormat", "Transcription", "Translation", 
            "VoiceInfo"]
 
 Language = Literal["ha", "dje", "fr", "ff", "kr", "tmh"]
-"""`ha` Hausa, `dje` Zarma, `fr` French."""
+"""`ha` Hausa, `dje` Zarma, `ff` Fulfulde, `kr` Kanuri, `tmh` Tamasheq, `fr` French."""
 
-Voice = Literal["nadia", "warm", "mouhamad", "fr"]
-"""`nadia` (Hausa; `warm` is the same voice), `mouhamad` (Zarma and Hausa), `fr` (French)."""
+Voice = Literal["female-1", "female-2", "female-3", "male-1", "male-2", "male-3", "male-4", "male-5"]
+"""A voice is a language plus a number: `female-1` in Hausa and `female-1` in Zarma are two different voices.
+`voices()` lists the numbers of each language. Methods take any string too, so a voice added later works without an
+update."""
 
 SpeechFormat = Literal["wav", "mp3", "opus"]
 
@@ -48,7 +50,10 @@ class Translation(TypedDict):
 
 class ConverseTurn(TypedDict):
     model: str
+    voice: str
+    """The voice that answered: the one you asked for, or the language's default number."""
     persona: str
+    """Deprecated: the same value as `voice`, kept for older code."""
     language: str
     """The language of the turn: what the person spoke and the agent answered in."""
     session_id: Optional[str]
@@ -80,7 +85,15 @@ class Model(TypedDict):
 
 class VoiceInfo(TypedDict):
     id: str
-    languages: List[str]
+    """The voice's number in its language, such as `female-1`."""
     language: str
-    """The voice's first language."""
+    """The voice's language. A number means something only with its language."""
+    languages: List[str]
+    """The same language, as a list, kept for older code."""
+    gender: Literal["female", "male"]
+    default: bool
+    """True for the voice that speaks when a request in this language names none."""
     description: str
+    """Such as "Female voice 1 in Hausa"."""
+    emotions: List[str]
+    """The emotions the voice has in this language, such as `neutral`."""

@@ -27,7 +27,7 @@ class Namu:
         from namu import Namu
 
         client = Namu()                 # reads NAMU_API_KEY
-        audio = client.speech("Sannu da zuwa!", voice="nadia", format="mp3")
+        audio = client.speech("Sannu da zuwa!", language="ha", voice="female-1", format="mp3")
 
     Keep it on your server: the key must never reach a phone or a browser.
     """
@@ -58,13 +58,17 @@ class Namu:
         self._owns_session = session is None
 
     # ---- text to speech -------------------------------------------------------------------------------------------
-    def speech(self, text: str, *, voice: Union[Voice, str] = "nadia", language: Optional[Union[Language, str]] = None,
-               format: Union[SpeechFormat, str] = "wav") -> bytes:
+    def speech(self, text: str, *, voice: Optional[Union[Voice, str]] = None,
+               language: Optional[Union[Language, str]] = None, format: Union[SpeechFormat, str] = "wav") -> bytes:
         """Speak `text` (up to 2,000 characters). Returns the audio: WAV (24 kHz mono, default), MP3 or Ogg Opus.
 
-        `language` defaults to the voice's first language and must be one the voice speaks.
+        A voice is a language plus a number: `language="dje", voice="male-2"` is the second male voice in Zarma, and
+        `female-1` in Hausa is not the same voice as `female-1` in Zarma. `voices()` lists them. `language` defaults
+        to Hausa (`ha`). Without `voice`, the language's default voice speaks.
         """
-        body: Dict[str, Any] = {"text": text, "voice": voice, "format": format}
+        body: Dict[str, Any] = {"text": text, "format": format}
+        if voice:
+            body["voice"] = voice
         if language:
             body["language"] = language
         return self._request("POST", "/v1/speech", json=body).content
@@ -98,13 +102,23 @@ class Namu:
         return cast(Translation, response.json())
 
     # ---- voice agent (research preview) ---------------------------------------------------------------------------
-    def converse(self, audio: AudioInput, *, session_id: Optional[str] = None, persona: str = "nadia",
-                 language: Optional[str] = None) -> ConverseTurn:
-        """One turn with the voice agent. The key needs the `converse` scope. `language` is the language the person
-        speaks and the agent answers in: Hausa (`ha`) when not given, or `dje`, `ff`, `kr`, `tmh` (`models()` lists
-        them); the persona `mouhamad` speaks them all, `nadia` Hausa only. The answer's `audio` is the reply spoken,
-        base64 WAV. Each turn stands alone: the API keeps no conversation."""
-        fields: Dict[str, Any] = {"persona": persona}
+    def converse(self, audio: AudioInput, *, session_id: Optional[str] = None,
+                 voice: Optional[Union[Voice, str]] = None, language: Optional[str] = None,
+                 persona: Optional[str] = None) -> ConverseTurn:
+        """One turn with the voice agent. The key needs the `converse` scope.
+
+        `language` is the language the person speaks and the agent answers in: Hausa (`ha`) when not given, or `dje`,
+        `ff`, `kr`, `tmh` (`models()` lists them). `voice` is the number of the voice that answers, in that language,
+        such as `male-1`: `voices(language)` lists them. Without `voice`, the language's `female-1` answers. The
+        answer's `audio` is the reply spoken, base64 WAV. Each turn stands alone: the API keeps no conversation.
+
+        `persona` is deprecated: use `voice`. It is sent only when `voice` is not given.
+        """
+        fields: Dict[str, Any] = {}
+        if voice:
+            fields["voice"] = voice
+        elif persona:
+            fields["persona"] = persona
         if language:
             fields["language"] = language
         if session_id:
@@ -116,9 +130,15 @@ class Namu:
         """Audio seconds used this calendar month (UTC) and the allowance. Free: counts nothing."""
         return cast(Usage, self._request("GET", "/v1/usage").json())
 
-    def voices(self) -> List[VoiceInfo]:
-        """The voices `speech` can use. No key needed."""
-        return cast(List[VoiceInfo], self._request("GET", "/v1/voices", auth=False).json()["data"])
+    def voices(self, language: Optional[Union[Language, str]] = None) -> List[VoiceInfo]:
+        """The voices, one entry per language and number. No key needed.
+
+        A voice is a language plus a number: `female-1` in Hausa and `female-1` in Zarma are two voices. Give
+        `language` (such as `"dje"`) to list only that language's voices. The entry marked `default` speaks when a
+        request names no voice.
+        """
+        params = {"language": language} if language else None
+        return cast(List[VoiceInfo], self._request("GET", "/v1/voices", auth=False, params=params).json()["data"])
 
     def models(self) -> List[Model]:
         """The models, their endpoints, languages and status. No key needed."""

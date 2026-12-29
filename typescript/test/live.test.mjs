@@ -7,8 +7,11 @@ const live = process.env.NAMU_LIVE === "1";
 
 test("voices and models", { skip: !live && "set NAMU_LIVE=1" }, async () => {
   const c = new Namu({ apiKey: "" });
-  const voices = new Set((await c.voices()).map((v) => v.id));
-  for (const v of ["nadia", "mouhamad", "fr"]) assert.ok(voices.has(v));
+  const all = await c.voices();
+  const listed = new Set(all.map((v) => `${v.language}/${v.id}`));
+  for (const v of ["ha/female-1", "dje/female-1", "fr/male-1"]) assert.ok(listed.has(v), v);
+  assert.deepEqual(all.filter((v) => v.language === "ha" && v.default).map((v) => v.id), ["female-1"]);
+  assert.deepEqual([...new Set((await c.voices({ language: "dje" })).map((v) => v.language))], ["dje"]);
   const models = Object.fromEntries((await c.models()).map((m) => [m.id, m]));
   assert.deepEqual(Object.keys(models).sort(), ["speech-recognition", "speech-synthesis", "translation", "voice-agent"]);
   for (const l of ["ha", "dje", "fr"]) assert.ok(models["speech-recognition"].languages.includes(l), l);   // more languages may open

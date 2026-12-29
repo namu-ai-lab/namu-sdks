@@ -10,7 +10,10 @@ pytestmark = [pytest.mark.live, pytest.mark.skipif(os.environ.get("NAMU_LIVE") !
 
 def test_voices_and_models():
     c = Namu(api_key="")
-    assert {"nadia", "mouhamad", "fr"} <= {v["id"] for v in c.voices()}
+    voices = c.voices()
+    assert {("ha", "female-1"), ("dje", "female-1"), ("fr", "male-1")} <= {(v["language"], v["id"]) for v in voices}
+    assert {v["id"] for v in voices if v["language"] == "ha" and v["default"]} == {"female-1"}
+    assert {v["language"] for v in c.voices("dje")} == {"dje"}
     models = {m["id"]: m for m in c.models()}
     assert set(models) == {"speech-recognition", "speech-synthesis", "translation", "voice-agent"}
     assert {"ha", "dje", "fr"} <= set(models["speech-recognition"]["languages"])   # more languages may open

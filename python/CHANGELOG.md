@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+Voices are now chosen by language and number (`female-1`, `male-2`). Voice ids from before keep working.
+
+`speech` sends `voice` only when you give one, so the API uses the language's default voice. A call without `voice`
+may sound different from before, and `speech(text, language="dje")` now works without naming a voice.
+
+`converse` takes `voice`: the number of the voice that answers, in the turn's language (its `female-1` when not given).
+`persona` still works but is deprecated; it is sent only when `voice` is not given. `ConverseTurn` gains `voice`.
+
+`voices(language)` lists one language's voices. `VoiceInfo` now has `id`, `language`, `languages`, `gender`,
+`default`, `description` and `emotions`. `Voice` lists the numbers and still takes any string.
+
 ## 0.1.3 (29 November 2026)
 
 `Language` lists every language the API serves: `ha`, `dje`, `fr`, `ff` (Fulfulde), `kr` (Kanuri) and `tmh`
