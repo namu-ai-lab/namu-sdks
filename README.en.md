@@ -16,7 +16,7 @@ The official libraries for the Namu API, for Python and JavaScript: speech recog
 
 ## First call
 
-Create a key on [platform.namuai-lab.com](https://platform.namuai-lab.com/account/keys), then keep it on your server, in the `NAMU_API_KEY` variable.
+Create a key on [platform.namu.ne](https://platform.namu.ne/account/keys), then keep it on your server, in the `NAMU_API_KEY` variable.
 
 ```python
 from namu import Namu
