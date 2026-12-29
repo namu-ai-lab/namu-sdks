@@ -29,8 +29,8 @@ dependencies = [
 dev = ["pytest>=8", "responses>=0.25", "build>=1.2", "twine>=5"]
 
 [project.urls]
-Homepage = "https://www.namuai-lab.com/api"
-Documentation = "https://www.namuai-lab.com/docs"
+Homepage = "https://namu.ne/api"
+Documentation = "https://developers.namuai-lab.com"
 
 [tool.hatch.version]
 path = "src/namu/_version.py"

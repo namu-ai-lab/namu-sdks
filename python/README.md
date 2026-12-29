@@ -17,7 +17,7 @@ open("welcome.mp3", "wb").write(audio)
 print(client.transcribe("welcome.mp3", language="ha")["text"])
 ```
 
-Get a key at [namuai-lab.com/account/keys](https://www.namuai-lab.com/account/keys) and keep it on your server: never in
+Get a key at [platform.namuai-lab.com/account/keys](https://platform.namuai-lab.com/account/keys) and keep it on your server: never in
 a mobile app or a web page. During the beta every account gets 30 minutes of audio a month, free.
 
 ## Usage

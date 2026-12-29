@@ -19,7 +19,7 @@ await writeFile("welcome.mp3", Buffer.from(audio));
 const { text } = await namu.transcribe(await readFile("welcome.mp3"), { language: "ha" });
 ```
 
-Get a key at [namuai-lab.com/account/keys](https://www.namuai-lab.com/account/keys). **Server-side only**: never import
+Get a key at [platform.namuai-lab.com/account/keys](https://platform.namuai-lab.com/account/keys). **Server-side only**: never import
 this package in browser or React Native code, where the key would travel with it. During the beta every account gets 30
 minutes of audio a month, free.
 

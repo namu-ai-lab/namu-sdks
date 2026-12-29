@@ -1,5 +1,5 @@
 """The Namu API for Python: speech recognition, speech synthesis, translation and a voice agent for Hausa, Zarma and
-French. https://www.namuai-lab.com
+French. https://namu.ne
 
     from namu import Namu
 
